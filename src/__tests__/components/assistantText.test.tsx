@@ -36,6 +36,11 @@ describe('AssistantText component', () => {
     expect(screen.getByText('映画字幕風のテキストです')).toBeInTheDocument()
   })
 
+  it('返答の感情タグとポーズ名を表示しない', () => {
+    render(<AssistantText message="[shy][motion:bow] ありがとう！" />)
+    expect(screen.getByText('ありがとう！')).toBeInTheDocument()
+  })
+
   describe('novel style (ノベルゲーム風UI)', () => {
     beforeEach(() => {
       jest.useFakeTimers()

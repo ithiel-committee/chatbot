@@ -86,6 +86,27 @@ describe('ChatLog', () => {
     mockGetTextAndImageMessages.mockImplementation((messages) => messages)
   })
 
+  it.each(['glass', 'classic'])(
+    '%s で返答だけからタグを除く',
+    (chatLogStyle) => {
+      mockSettingsStore.mockImplementation((select) =>
+        select({ chatLogStyle, chatLogWidth: 400 } as any)
+      )
+      mockHomeStore.mockImplementation((select) =>
+        select({
+          chatLog: [
+            { role: 'user', content: '[shy]って何？' },
+            { role: 'assistant', content: '[shy][happy]照れちゃう！[mo' },
+          ],
+          chatProcessing: true,
+        } as any)
+      )
+      const { getByText } = render(<ChatLog />)
+      expect(getByText('[shy]って何？')).toBeInTheDocument()
+      expect(getByText('照れちゃう！')).toBeInTheDocument()
+    }
+  )
+
   it('prevents text selection while resizing the conversation log', async () => {
     const removeAllRanges = jest.fn()
     jest.spyOn(window, 'getSelection').mockReturnValue({

@@ -1,19 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PoseConfigItem } from '@/features/stores/settings'
-
-const KNOWN_MOTION_IDS = new Set([
-  'think',
-  'cheer',
-  'cross',
-  'mouth_cover',
-  'crossed_arms',
-  'bow',
-  'shrug',
-  'shy',
-  'wave',
-  'clap',
-])
+import { KNOWN_MOTION_IDS } from '@/features/constants/motions'
 
 const getMotionDescriptionKey = (motionId: string) => {
   return `MotionTagReference.Descriptions.${motionId}`

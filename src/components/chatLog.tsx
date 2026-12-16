@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EMOTIONS } from '@/features/messages/messages'
+import { getMessageDisplayText } from '@/features/messages/displayText'
 
 import homeStore from '@/features/stores/home'
 import settingsStore from '@/features/stores/settings'
@@ -262,33 +262,24 @@ const GlassChatLog = () => {
               ref={messages.length - 1 === i ? chatScrollRef : null}
               className="flex flex-col gap-2.5"
             >
-              {typeof msg.content === 'string' ? (
-                <GlassChat
-                  index={i}
+              <GlassChat
+                index={i}
+                role={msg.role}
+                message={getMessageDisplayText(
+                  msg,
+                  chatProcessing && i === messages.length - 1
+                )}
+                thinking={msg.thinking}
+                characterName={characterName}
+                userName={msg.userName}
+                userDisplayName={userDisplayName}
+              />
+              {Array.isArray(msg.content) && (
+                <GlassChatImage
                   role={msg.role}
-                  message={msg.content}
-                  thinking={msg.thinking}
+                  imageUrl={msg.content[1].image}
                   characterName={characterName}
-                  userName={msg.userName}
-                  userDisplayName={userDisplayName}
                 />
-              ) : (
-                <>
-                  <GlassChat
-                    index={i}
-                    role={msg.role}
-                    message={msg.content ? msg.content[0].text : ''}
-                    thinking={msg.thinking}
-                    characterName={characterName}
-                    userName={msg.userName}
-                    userDisplayName={userDisplayName}
-                  />
-                  <GlassChatImage
-                    role={msg.role}
-                    imageUrl={msg.content ? msg.content[1].image : ''}
-                    characterName={characterName}
-                  />
-                </>
               )}
             </div>
           )
@@ -334,11 +325,6 @@ const GlassChat = ({
   const showThinkingText = settingsStore((s) => s.showThinkingText)
   const [isLocalExpanded, setIsLocalExpanded] = useState(false)
   const isThinkingExpanded = showThinkingText || isLocalExpanded
-  const emotionPattern = new RegExp(`\\[(${EMOTIONS.join('|')})\\]\\s*`, 'gi')
-  const processedMessage = message
-    .replace(emotionPattern, '')
-    .replace(/\[motion:[^\]]*\]\s*/gi, '')
-
   const isUser = role === 'user'
   const senderName = isUser
     ? userName || userDisplayName
@@ -394,7 +380,7 @@ const GlassChat = ({
             )}
           </div>
         )}
-        <div className="font-medium">{processedMessage}</div>
+        <div className="font-medium">{message}</div>
       </div>
     </div>
   )
@@ -434,6 +420,7 @@ const ClassicChatLog = () => {
   const chatLogWidth = settingsStore((s) => s.chatLogWidth)
   const chatLogPosition = settingsStore((s) => s.chatLogPosition)
   const chatLogEdgeOffset = settingsStore((s) => s.chatLogEdgeOffset)
+  const chatProcessing = homeStore((s) => s.chatProcessing)
   const chatLog = homeStore((s) => s.chatLog)
   const messages = useMemo(
     () => messageSelectors.getTextAndImageMessages(chatLog),
@@ -471,33 +458,24 @@ const ClassicChatLog = () => {
         {messages.map((msg, i) => {
           return (
             <div key={i} ref={messages.length - 1 === i ? chatScrollRef : null}>
-              {typeof msg.content === 'string' ? (
-                <ClassicChat
-                  index={i}
+              <ClassicChat
+                index={i}
+                role={msg.role}
+                message={getMessageDisplayText(
+                  msg,
+                  chatProcessing && i === messages.length - 1
+                )}
+                thinking={msg.thinking}
+                characterName={characterName}
+                userName={msg.userName}
+                userDisplayName={userDisplayName}
+              />
+              {Array.isArray(msg.content) && (
+                <ClassicChatImage
                   role={msg.role}
-                  message={msg.content}
-                  thinking={msg.thinking}
+                  imageUrl={msg.content[1].image}
                   characterName={characterName}
-                  userName={msg.userName}
-                  userDisplayName={userDisplayName}
                 />
-              ) : (
-                <>
-                  <ClassicChat
-                    index={i}
-                    role={msg.role}
-                    message={msg.content ? msg.content[0].text : ''}
-                    thinking={msg.thinking}
-                    characterName={characterName}
-                    userName={msg.userName}
-                    userDisplayName={userDisplayName}
-                  />
-                  <ClassicChatImage
-                    role={msg.role}
-                    imageUrl={msg.content ? msg.content[1].image : ''}
-                    characterName={characterName}
-                  />
-                </>
               )}
             </div>
           )
@@ -536,11 +514,6 @@ const ClassicChat = ({
   const showThinkingText = settingsStore((s) => s.showThinkingText)
   const [isLocalExpanded, setIsLocalExpanded] = useState(false)
   const isThinkingExpanded = showThinkingText || isLocalExpanded
-  const emotionPattern = new RegExp(`\\[(${EMOTIONS.join('|')})\\]\\s*`, 'gi')
-  const processedMessage = message
-    .replace(emotionPattern, '')
-    .replace(/\[motion:[^\]]*\]\s*/gi, '')
-
   const isUser = role === 'user'
   const roleBadge = isUser
     ? 'bg-primary/10 text-primary'
@@ -592,7 +565,7 @@ const ClassicChat = ({
             </div>
           )}
           <div className={`font-bold leading-relaxed ${roleText}`}>
-            {processedMessage}
+            {message}
           </div>
         </div>
       )}

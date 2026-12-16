@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 
+import { getMessageDisplayText } from '@/features/messages/displayText'
 import homeStore from '@/features/stores/home'
 import settingsStore from '@/features/stores/settings'
 import slideStore from '@/features/stores/slide'
@@ -102,25 +103,10 @@ export const MessageInput = ({
 
   const rawNovelText = useMemo(() => {
     if (!isNovelMode || !lastMessage) return ''
-    if (lastMessage.role === 'user') {
-      if (typeof lastMessage.content === 'string') return lastMessage.content
-      if (Array.isArray(lastMessage.content)) {
-        const tPart = lastMessage.content.find((c) => c.type === 'text')
-        return tPart && 'text' in tPart ? tPart.text : ''
-      }
+    if (lastMessage.role !== 'user' && lastMessage.role !== 'assistant')
       return ''
-    }
-    if (lastMessage.role === 'assistant') {
-      if (typeof lastMessage.content === 'string') {
-        const emotionPattern =
-          /\[(neutral|happy|angry|sad|relaxed|surprised)\]/gi
-        return lastMessage.content
-          .replace(emotionPattern, '')
-          .replace(/\[motion:[^\]]*\]/gi, '')
-      }
-    }
-    return ''
-  }, [isNovelMode, lastMessage])
+    return getMessageDisplayText(lastMessage, chatProcessing)
+  }, [isNovelMode, lastMessage, chatProcessing])
 
   // アシスタント発話時のみタイプライター演出を有効化（ユーザー入力は即時表示）
   const enableTypewriter = isNovelMode && !isUserSpeaking && !chatProcessing
