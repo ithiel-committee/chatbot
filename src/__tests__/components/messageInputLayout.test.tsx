@@ -1,6 +1,7 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 import { MessageInput } from '@/components/messageInput'
+import homeStore from '@/features/stores/home'
 import settingsStore from '@/features/stores/settings'
 
 jest.mock('@/features/stores/home', () => ({
@@ -176,5 +177,24 @@ describe('MessageInput Layout & Positioning', () => {
       'button[data-testid="chat-send-button"]'
     )
     expect(buttonGroup).toBeInTheDocument()
+  })
+  it('C案でタイプライター表示前に制御タグを除く', () => {
+    mockSettingsStore.mockImplementation((select) =>
+      select({
+        assistantTextStyle: 'novel',
+        selectAIService: 'google',
+        selectAIModel: 'gemini-3.8-flash',
+      } as any)
+    )
+    jest.mocked(homeStore).mockImplementation((select) =>
+      select({
+        chatProcessing: true,
+        chatLog: [
+          { role: 'assistant', content: '[shy] うれしいです！[motion:wa' },
+        ],
+      } as any)
+    )
+    const { getByTestId } = render(<MessageInput {...defaultProps} />)
+    expect(getByTestId('novel-text-area')).toHaveTextContent(/^うれしいです！$/)
   })
 })

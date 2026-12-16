@@ -1,16 +1,11 @@
 import { useMemo } from 'react'
 import homeStore from '@/features/stores/home'
 import settingsStore from '@/features/stores/settings'
-import { EMOTIONS } from '@/features/messages/messages'
+import {
+  getMessageDisplayText,
+  stripAssistantTags,
+} from '@/features/messages/displayText'
 import { useTypewriter } from '@/hooks/useTypewriter'
-
-const escapeRegExp = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const emotionPattern = new RegExp(
-  `\\[(${EMOTIONS.map(escapeRegExp).join('|')})\\]`,
-  'gi'
-)
 
 export const AssistantText = ({ message }: { message: string }) => {
   const characterName = settingsStore((s) => s.characterName)
@@ -27,9 +22,7 @@ export const AssistantText = ({ message }: { message: string }) => {
   // Check if preset questions should be shown AND there are actual questions
   const shouldShowPresetQuestions =
     showPresetQuestions && presetQuestions.length > 0
-  const sanitizedAssistantMessage = message
-    .replace(emotionPattern, '')
-    .replace(/\[motion:[^\]]*\]/gi, '')
+  const sanitizedAssistantMessage = stripAssistantTags(message, chatProcessing)
 
   const showInputForm = settingsStore((s) => s.showInputForm)
 
@@ -42,25 +35,12 @@ export const AssistantText = ({ message }: { message: string }) => {
 
   const rawNovelText = useMemo(() => {
     if (!isNovel) return ''
-    if (lastMessage?.role === 'user') {
-      if (typeof lastMessage.content === 'string') return lastMessage.content
-      if (Array.isArray(lastMessage.content)) {
-        const textPart = lastMessage.content.find((c) => c.type === 'text')
-        return textPart && 'text' in textPart ? textPart.text : ''
-      }
-      return ''
-    }
+    if (lastMessage?.role === 'user') return getMessageDisplayText(lastMessage)
     if (sanitizedAssistantMessage) return sanitizedAssistantMessage
-    if (
-      lastMessage?.role === 'assistant' &&
-      typeof lastMessage.content === 'string'
-    ) {
-      return lastMessage.content
-        .replace(emotionPattern, '')
-        .replace(/\[motion:[^\]]*\]/gi, '')
-    }
-    return ''
-  }, [isNovel, lastMessage, sanitizedAssistantMessage])
+    return lastMessage?.role === 'assistant'
+      ? getMessageDisplayText(lastMessage, chatProcessing)
+      : ''
+  }, [isNovel, lastMessage, sanitizedAssistantMessage, chatProcessing])
 
   // アシスタント発話時のみタイプライター演出を有効化
   const enableTypewriter = isNovel && !isUser && !chatProcessing
